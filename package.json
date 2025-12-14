@@ -2,6 +2,7 @@
   "name": "@chatapi/sdk",
   "version": "1.0.0",
   "description": "Official ChatAPI TypeScript SDK for real-time messaging",
+  "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",

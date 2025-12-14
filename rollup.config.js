@@ -11,11 +11,13 @@ const config = [
         file: 'dist/index.js',
         format: 'cjs',
         sourcemap: true,
+        exports: 'auto',
       },
       {
         file: 'dist/index.mjs',
         format: 'esm',
         sourcemap: true,
+        exports: 'auto',
       },
     ],
     plugins: [
@@ -28,7 +30,7 @@ const config = [
   },
   // Type definitions
   {
-    input: 'dist/types/index.d.ts',
+    input: 'dist/index.d.ts',
     output: {
       file: 'dist/index.d.ts',
       format: 'esm',

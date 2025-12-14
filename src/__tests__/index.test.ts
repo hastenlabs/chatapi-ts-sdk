@@ -1,5 +1,5 @@
-import { ChatAPI } from '../src/index';
-import { AuthenticationError } from '../src/config';
+import { ChatAPI } from '../index';
+import { AuthenticationError } from '../config';
 
 describe('ChatAPI SDK', () => {
   const config = {
