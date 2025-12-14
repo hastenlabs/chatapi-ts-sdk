@@ -1,0 +1,184 @@
+import {
+  Room,
+  Message,
+  User,
+  Notification,
+  HealthCheck,
+  CreateRoomParams,
+  SendMessageParams,
+  GetMessagesParams,
+  AckMessageParams,
+  SendNotificationParams,
+  DeadLettersResponse
+} from './types';
+import { ChatAPIConfig, ChatAPIError, AuthenticationError, ValidationError, RateLimitError, ServerError } from './config';
+
+export class RESTClient {
+  private config: ChatAPIConfig;
+
+  constructor(config: ChatAPIConfig) {
+    this.config = config;
+  }
+
+  // Update configuration
+  updateConfig(config: Partial<ChatAPIConfig>): void {
+    this.config = { ...this.config, ...config };
+  }
+
+  // Health check
+  async health(): Promise<HealthCheck> {
+    return this.request<HealthCheck>('/health', {
+      method: 'GET',
+      requiresAuth: false
+    });
+  }
+
+  // Room operations
+  async createRoom(params: CreateRoomParams): Promise<Room> {
+    return this.request<Room>('/rooms', {
+      method: 'POST',
+      body: params
+    });
+  }
+
+  async getRoom(roomId: string): Promise<Room> {
+    return this.request<Room>(`/rooms/${roomId}`, {
+      method: 'GET'
+    });
+  }
+
+  async getRoomMembers(roomId: string): Promise<User[]> {
+    return this.request<User[]>(`/rooms/${roomId}/members`, {
+      method: 'GET'
+    });
+  }
+
+  // Message operations
+  async sendMessage(roomId: string, params: SendMessageParams): Promise<{ message_id: string; seq: number; created_at: string }> {
+    return this.request<{ message_id: string; seq: number; created_at: string }>(`/rooms/${roomId}/messages`, {
+      method: 'POST',
+      body: params
+    });
+  }
+
+  async getMessages(roomId: string, params?: GetMessagesParams): Promise<Message[]> {
+    const queryParams = new URLSearchParams();
+    if (params?.after_seq !== undefined) queryParams.append('after_seq', params.after_seq.toString());
+    if (params?.limit !== undefined) queryParams.append('limit', params.limit.toString());
+
+    const query = queryParams.toString();
+    const url = query ? `/rooms/${roomId}/messages?${query}` : `/rooms/${roomId}/messages`;
+
+    return this.request<Message[]>(url, {
+      method: 'GET'
+    });
+  }
+
+  // Acknowledgment
+  async acknowledgeMessage(params: AckMessageParams): Promise<{ success: boolean }> {
+    return this.request<{ success: boolean }>('/acks', {
+      method: 'POST',
+      body: params
+    });
+  }
+
+  // Notifications
+  async sendNotification(params: SendNotificationParams): Promise<{ notification_id: string; created_at: string }> {
+    return this.request<{ notification_id: string; created_at: string }>('/notify', {
+      method: 'POST',
+      body: params
+    });
+  }
+
+  // Admin endpoints
+  async getDeadLetters(tenantId: string, limit?: number): Promise<DeadLettersResponse> {
+    const queryParams = new URLSearchParams();
+    queryParams.append('tenant_id', tenantId);
+    if (limit !== undefined) queryParams.append('limit', limit.toString());
+
+    return this.request<DeadLettersResponse>(`/admin/dead-letters?${queryParams.toString()}`, {
+      method: 'GET'
+    });
+  }
+
+  // Core request method
+  private async request<T>(
+    endpoint: string,
+    options: {
+      method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+      body?: any;
+      requiresAuth?: boolean;
+    }
+  ): Promise<T> {
+    const { method, body, requiresAuth = true } = options;
+
+    const url = `${this.config.baseURL}${endpoint}`;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    // Add authentication headers
+    headers['X-API-Key'] = this.config.apiKey;
+    if (requiresAuth && this.config.userId) {
+      headers['X-User-Id'] = this.config.userId;
+    }
+
+    const requestOptions: RequestInit = {
+      method,
+      headers,
+      signal: AbortSignal.timeout(this.config.timeout || 10000),
+    };
+
+    if (body) {
+      requestOptions.body = JSON.stringify(body);
+    }
+
+    try {
+      const response = await fetch(url, requestOptions);
+
+      if (!response.ok) {
+        await this.handleErrorResponse(response);
+      }
+
+      const data = await response.json();
+      return data as T;
+    } catch (error) {
+      if (error instanceof ChatAPIError) {
+        throw error;
+      }
+
+      // Network or other errors
+      throw new Error(`Request failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  private async handleErrorResponse(response: Response): Promise<never> {
+    let errorData: any = {};
+
+    try {
+      errorData = await response.json();
+    } catch {
+      // Ignore JSON parse errors
+    }
+
+    const message = errorData.error?.message || response.statusText || 'Request failed';
+    const code = errorData.error?.code || 'UNKNOWN_ERROR';
+
+    switch (response.status) {
+      case 400:
+        throw new ValidationError(message, errorData.error?.field, errorData);
+      case 401:
+        throw new AuthenticationError(message, errorData);
+      case 429:
+        const retryAfter = parseInt(response.headers.get('Retry-After') || '60');
+        throw new RateLimitError(message, retryAfter, errorData);
+      case 404:
+        throw new ChatAPIError(message, 'NOT_FOUND', 404, errorData);
+      default:
+        if (response.status >= 500) {
+          throw new ServerError(message, response.status, errorData);
+        }
+        throw new ChatAPIError(message, code, response.status, errorData);
+    }
+  }
+}
