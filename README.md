@@ -14,7 +14,7 @@ npm install @hastenlabs/chatapi-sdk
 ## Quick Start
 
 ```typescript
-import { ChatAPI } from '@@hastenlabs/chatapi-sdk';
+import { ChatAPI } from '@hastenlabs/chatapi-sdk';
 
 // Initialize
 const chat = new ChatAPI({
