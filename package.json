@@ -1,5 +1,5 @@
 {
-  "name": "@hastenlabs/chatapi-sdk",
+  "name": "@hastenr/chatapi-sdk",
   "version": "0.1.2",
   "description": "Official ChatAPI TypeScript SDK for real-time messaging",
   "publishConfig": {
@@ -40,12 +40,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hastenlabs/chatapi-ts-sdk.git"
+    "url": "https://github.com/hastenr/chatapi-ts-sdk.git"
   },
   "bugs": {
-    "url": "https://github.com/hastenlabs/chatapi-ts-sdk/issues"
+    "url": "https://github.com/hastenr/chatapi-ts-sdk/issues"
   },
-  "homepage": "https://github.com/hastenlabs/chatapi-ts-sdk#readme",
+  "homepage": "https://github.com/hastenr/chatapi-ts-sdk#readme",
   "peerDependencies": {
     "react": ">=16.8.0",
     "react-dom": ">=16.8.0"

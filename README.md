@@ -8,13 +8,13 @@ The official TypeScript SDK for ChatAPI - a lightweight, multitenant chat servic
 ## Installation
 
 ```bash
-npm install @hastenlabs/chatapi-sdk
+npm install @hastenr/chatapi-sdk
 ```
 
 ## Quick Start
 
 ```typescript
-import { ChatAPI } from '@hastenlabs/chatapi-sdk';
+import { ChatAPI } from '@hastenr/chatapi-sdk';
 
 // Initialize
 const chat = new ChatAPI({

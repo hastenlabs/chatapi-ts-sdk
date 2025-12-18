@@ -45,7 +45,25 @@ try {
 // Config is mutable - update via methods, not direct assignment
 const chat = new ChatAPI(config);
 chat.setUserId('new-user');  // ✅ Correct
+chat.setDisplayName('Alice Johnson');  // ✅ New: Set display name
 // chat.config.userId = 'new-user';  // ❌ Avoid
+```
+
+### 5. Display Names & User Identity
+```typescript
+// SDK automatically includes display name in message meta
+const chat = new ChatAPI({
+  baseURL: 'https://api.chatapi.com',
+  apiKey: 'key',
+  userId: 'user_123',
+  displayName: 'Alice Johnson'  // Human-readable name
+});
+
+// Extract display names from received messages
+chat.on('message', (event) => {
+  const displayName = chat.getSenderDisplayName(event);
+  console.log(`${displayName}: ${event.content}`);
+});
 ```
 
 ## Development Workflow
@@ -56,14 +74,18 @@ npm run build      # Rollup bundling (CJS + ESM + types)
 npm run dev        # Watch mode development
 npm run typecheck  # TypeScript validation only
 npm run test       # Jest test suite
+npm run test:watch # Jest in watch mode
 npm run lint       # ESLint with TypeScript rules
+npm run lint:fix   # Auto-fix ESLint issues
+npm run docs       # Generate TypeDoc documentation
 ```
 
 ### Testing Patterns
-- Use Jest with `ts-jest` preset
+- Use Jest with `ts-jest` preset and `jsdom` environment
 - Test public API interfaces, not internal implementations
 - Mock WebSocket connections for unit tests
 - Focus on error handling and edge cases
+- Run tests before publishing: `npm run prepublishOnly`
 
 ### Code Organization
 - **`/src/index.ts`**: Main SDK class and exports
@@ -107,13 +129,22 @@ if (chat.isConnected()) {
 - Use optional chaining: `config.userId?.toString()`
 - Avoid `any` types - use proper unions or interfaces
 - Leverage discriminated unions for event types
+- Use `meta` field for extensible user information (display names, avatars)
 
 ### 2. Error Type Hierarchy
 ```typescript
 export class ChatAPIError extends Error {
-  code: string;
-  statusCode?: number;
-  details?: any;
+  public readonly code: string;
+  public readonly statusCode?: number;
+  public readonly details?: any;
+
+  constructor(message: string, code: string, statusCode?: number, details?: any) {
+    super(message);
+    this.name = 'ChatAPIError';
+    this.code = code;
+    this.statusCode = statusCode;
+    this.details = details;
+  }
 }
 // Specific errors extend base class with semantic meaning
 ```
@@ -126,16 +157,33 @@ interface CreateRoomParams {
   members: string[];
   name?: string;
 }
+
+// Use meta field for rich user information
+interface MessageWithDisplayName extends Message {
+  meta?: {
+    displayName?: string;
+    avatar?: string;
+    // ... extensible
+  };
+}
 ```
 
 ## WebSocket Patterns
 
 ### 1. Auto-Reconnection
-- Client handles reconnection automatically
-- Exponential backoff with configurable attempts
-- Heartbeat mechanism prevents stale connections
+- Client handles reconnection automatically with exponential backoff
+- Configurable attempts (`reconnectAttempts`) and interval (`reconnectInterval`)
+- Default: 5 attempts, starting at 1s delay, doubling each time
 
-### 2. Event Emission
+### 2. Heartbeat Mechanism
+- Automatic ping/pong every 30s (configurable via `heartbeatInterval`)
+- Prevents stale connections
+
+### 3. Authentication
+- API key in query params as fallback for browsers
+- Headers used when supported (isomorphic-ws limitations noted)
+
+### 4. Event Emission
 ```typescript
 // Internal events use private emit method
 private emit(event: ChatAPIEvent): void {
@@ -144,7 +192,7 @@ private emit(event: ChatAPIEvent): void {
 }
 ```
 
-### 3. Message Types
+### 5. Message Types
 ```typescript
 // Client-to-server messages
 interface SendMessageData {
@@ -152,6 +200,42 @@ interface SendMessageData {
   content: string;
   meta?: any;
 }
+```
+
+## Display Name Patterns
+
+### 1. Configuration Setup
+```typescript
+// Include display name in initial config
+const chat = new ChatAPI({
+  baseURL: 'https://api.chatapi.com',
+  apiKey: 'key',
+  userId: 'user_123',
+  displayName: 'Alice Johnson'
+});
+```
+
+### 2. Automatic Meta Enrichment
+```typescript
+// SDK automatically adds display name to message meta
+await chat.messages.send(roomId, 'Hello!');
+// Meta includes: { displayName: 'Alice Johnson' }
+```
+
+### 3. Display Name Extraction
+```typescript
+// Helper method for consistent display name handling
+chat.on('message', (event) => {
+  const displayName = chat.getSenderDisplayName(event);
+  console.log(`${displayName}: ${event.content}`);
+});
+```
+
+### 4. Runtime Updates
+```typescript
+// Update display name during session
+chat.setDisplayName('Alice J.');
+// Affects all subsequent messages
 ```
 
 ## Build Configuration
@@ -205,6 +289,8 @@ describe('ChatAPI SDK', () => {
 3. **Direct Config Mutation**: Use provided methods instead
 4. **Event Handler Errors**: Wrap handlers in try-catch to prevent crashes
 5. **Connection State Assumptions**: Always check `isConnected()` before WebSocket operations
+6. **Display Name Handling**: Use `getSenderDisplayName()` helper instead of accessing `meta` directly
+7. **Meta Field Overuse**: Keep meta lightweight - prefer typed config options over complex meta structures
 
 ## File Structure Reference
 

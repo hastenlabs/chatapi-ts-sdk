@@ -12,6 +12,7 @@ export interface ChatAPIConfig {
   baseURL: string;
   apiKey: string;
   userId?: string;
+  displayName?: string;
   reconnectAttempts?: number;
   reconnectInterval?: number;
   heartbeatInterval?: number;

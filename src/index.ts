@@ -22,6 +22,7 @@ export class ChatAPI {
 
     this.rooms = new RoomAPI(this.restClient);
     this.messages = new MessageAPI(this.restClient);
+    this.messages.setDisplayName(this.config.displayName);
     this.notifications = new NotificationAPI(this.restClient);
   }
 
@@ -29,6 +30,7 @@ export class ChatAPI {
   updateConfig(config: Partial<ChatAPIConfig>): void {
     this.config = { ...this.config, ...config };
     this.restClient.updateConfig(this.config);
+    this.messages.setDisplayName(this.config.displayName);
     // Note: WebSocket client would need recreation for config changes
   }
 
@@ -38,6 +40,28 @@ export class ChatAPI {
 
   getUserId(): string | undefined {
     return this.config.userId;
+  }
+
+  setDisplayName(displayName: string): void {
+    this.updateConfig({ displayName });
+  }
+
+  getDisplayName(): string | undefined {
+    return this.config.displayName;
+  }
+
+  // Display name helper for messages
+  getSenderDisplayName(message: { sender_id: string; meta?: any }): string {
+    return message.meta?.displayName || message.sender_id;
+  }
+
+  // Private method to enrich meta with display name
+  private enrichMeta(userMeta?: any): any {
+    const enriched: any = { ...userMeta };
+    if (this.config.displayName && !enriched.displayName) {
+      enriched.displayName = this.config.displayName;
+    }
+    return enriched;
   }
 
   // Connection management
@@ -69,7 +93,8 @@ export class ChatAPI {
 
   // Convenience methods for common WebSocket operations
   sendMessage(roomId: string, content: string, meta?: any): void {
-    this.wsClient.sendMessage(roomId, content, meta);
+    const enrichedMeta = this.enrichMeta(meta);
+    this.wsClient.sendMessage(roomId, content, enrichedMeta);
   }
 
   acknowledgeMessage(roomId: string, seq: number): void {

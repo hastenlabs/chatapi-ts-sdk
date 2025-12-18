@@ -7,7 +7,8 @@ async function basicExample() {
   const chat = new ChatAPI({
     baseURL: 'https://api.chatapi.com',
     apiKey: 'your-api-key',
-    userId: 'user123'
+    userId: 'user123',
+    displayName: 'Alice Johnson'  // Human-readable display name
   });
 
   try {
@@ -15,9 +16,11 @@ async function basicExample() {
     await chat.connect();
     console.log('Connected to ChatAPI');
 
-    // Listen for messages
+    // Listen for messages with display names
     chat.on('message', (event: MessageEvent) => {
-      console.log('New message:', event);
+      const displayName = chat.getSenderDisplayName(event);
+      console.log(`${displayName}: ${event.content}`);
+    });
     });
 
     // Listen for presence updates
@@ -62,7 +65,8 @@ async function messagingExample() {
   const chat = new ChatAPI({
     baseURL: 'https://api.chatapi.com',
     apiKey: 'your-api-key',
-    userId: 'user123'
+    userId: 'user123',
+    displayName: 'Alice Johnson'
   });
 
   const roomId = 'room_abc123';
@@ -71,13 +75,16 @@ async function messagingExample() {
     // Connect first
     await chat.connect();
 
-    // Send a message
+    // Send a message (display name automatically included in meta)
     const result = await chat.messages.send(roomId, 'Hello, world!');
     console.log('Message sent:', result);
 
     // Get recent messages
     const messages = await chat.messages.get(roomId, { limit: 50 });
-    console.log('Recent messages:', messages);
+    messages.forEach(msg => {
+      const displayName = chat.getSenderDisplayName(msg);
+      console.log(`${displayName}: ${msg.content}`);
+    });
 
     // Send via WebSocket (real-time)
     chat.sendMessage(roomId, 'Real-time message!');
@@ -202,6 +209,34 @@ async function fullChatApp() {
   function showTypingIndicator(userId: string, roomId: string, action: 'start' | 'stop') {
     console.log(`User ${userId} ${action}ed typing in ${roomId}`);
   }
+// Display name features
+async function displayNameExample() {
+  const chat = new ChatAPI({
+    baseURL: 'https://api.chatapi.com',
+    apiKey: 'your-api-key',
+    userId: 'user123',
+    displayName: 'Alice Johnson'
+  });
+
+  try {
+    await chat.connect();
+
+    // Display name is automatically included in messages
+    await chat.messages.send('room_123', 'Hello with my display name!');
+
+    // Update display name during session
+    chat.setDisplayName('Alice J.');
+    await chat.messages.send('room_123', 'Updated my display name!');
+
+    // Handle incoming messages with display names
+    chat.on('message', (event) => {
+      const displayName = chat.getSenderDisplayName(event);
+      console.log(`Message from ${displayName}: ${event.content}`);
+    });
+
+  } catch (error) {
+    console.error('Display name example failed:', error);
+  }
 }
 
 export {
@@ -210,5 +245,6 @@ export {
   messagingExample,
   notificationExample,
   errorHandlingExample,
-  fullChatApp
+  fullChatApp,
+  displayNameExample
 };

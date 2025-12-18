@@ -39,10 +39,18 @@ export class RoomAPI {
 }
 
 export class MessageAPI {
+  private displayName?: string;
+
   constructor(private restClient: RESTClient) {}
 
+  setDisplayName(displayName: string | undefined): void {
+    this.displayName = displayName;
+  }
+
   async send(roomId: string, content: string, meta?: any): Promise<{ message_id: string; seq: number; created_at: string }> {
-    return this.restClient.sendMessage(roomId, { content, meta });
+    // Auto-enrich meta with display name if available
+    const enrichedMeta = this.displayName ? { displayName: this.displayName, ...meta } : meta;
+    return this.restClient.sendMessage(roomId, { content, meta: enrichedMeta });
   }
 
   async get(roomId: string, params?: GetMessagesParams): Promise<Message[]> {
