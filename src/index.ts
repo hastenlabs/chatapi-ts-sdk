@@ -66,6 +66,11 @@ export class ChatAPI {
 
   // Connection management
   async connect(): Promise<void> {
+    // Browsers can't set WebSocket headers — fetch a short-lived token first
+    if (typeof window !== 'undefined') {
+      const { token } = await this.restClient.getWSToken();
+      this.wsClient.setToken(token);
+    }
     await this.wsClient.connect();
   }
 

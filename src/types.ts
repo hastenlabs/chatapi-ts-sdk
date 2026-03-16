@@ -5,6 +5,7 @@ export interface Room {
   type: 'dm' | 'group' | 'channel';
   name?: string;
   unique_key?: string;
+  metadata?: string;
   last_seq: number;
   created_at: string;
 }
@@ -45,6 +46,7 @@ export interface CreateRoomParams {
   type: 'dm' | 'group' | 'channel';
   members: string[];
   name?: string;
+  metadata?: string;
 }
 
 export interface SendMessageParams {
@@ -108,6 +110,7 @@ export interface MessageEvent extends WSEvent {
   message_id: string;
   sender_id: string;
   content: string;
+  meta?: string;
   created_at: string;
 }
 

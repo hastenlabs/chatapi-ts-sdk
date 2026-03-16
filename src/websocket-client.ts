@@ -1,17 +1,5 @@
 import WebSocket from 'isomorphic-ws';
-import {
-  WSMessage,
-  WSEvent,
-  SendMessageData,
-  AckMessageData,
-  TypingData,
-  MessageEvent,
-  AckReceivedEvent,
-  PresenceEvent,
-  TypingEvent,
-  NotificationEvent,
-  ServerShutdownEvent
-} from './types';
+import { WSMessage, WSEvent } from './types';
 import { ChatAPIConfig, ConnectionState, ConnectionError, EventHandler, ChatAPIEvent } from './config';
 
 export class WebSocketClient {
@@ -22,9 +10,14 @@ export class WebSocketClient {
   private heartbeatTimer?: ReturnType<typeof setInterval>;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private eventListeners: Map<string, Set<EventHandler>> = new Map();
+  private wsToken?: string;
 
   constructor(config: ChatAPIConfig) {
     this.config = config;
+  }
+
+  setToken(token: string): void {
+    this.wsToken = token;
   }
 
   // Connection management
@@ -130,26 +123,30 @@ export class WebSocketClient {
       url.protocol = protocol;
       url.pathname = '/ws';
 
-      // Add auth params (fallback for browsers that don't support headers)
-      const params = new URLSearchParams();
-      params.append('api_key', this.config.apiKey);
-      if (this.config.userId) {
-        params.append('user_id', this.config.userId);
-      }
-      url.search = params.toString();
+      const isBrowser = typeof window !== 'undefined';
 
-      this.ws = new WebSocket(url.toString());
-
-      // Set up auth headers if supported
-      if (this.ws.readyState === WebSocket.CONNECTING) {
-        // Note: isomorphic-ws doesn't support headers in constructor
-        // Headers would be set in browser WebSocket API
+      if (isBrowser) {
+        // Browsers cannot set WebSocket headers — use a pre-fetched short-lived token
+        if (!this.wsToken) {
+          return reject(new ConnectionError('No WS token — call connect() which fetches one automatically'));
+        }
+        url.searchParams.set('token', this.wsToken);
+        this.wsToken = undefined;
+      } else {
+        // Node.js: pass auth via headers
+        if (this.config.userId) {
+          url.searchParams.set('user_id', this.config.userId);
+        }
       }
+
+      const wsOptions = isBrowser ? undefined : {
+        headers: { 'X-API-Key': this.config.apiKey }
+      };
+
+      this.ws = new WebSocket(url.toString(), undefined, wsOptions as any);
 
       const timeout = setTimeout(() => {
-        if (this.ws) {
-          this.ws.close();
-        }
+        if (this.ws) this.ws.close();
         reject(new ConnectionError('Connection timeout'));
       }, this.config.timeout || 10000);
 
@@ -162,16 +159,16 @@ export class WebSocketClient {
         try {
           const message: WSEvent = JSON.parse(event.data.toString());
           this.handleMessage(message);
-        } catch (error) {
-          console.error('Failed to parse WebSocket message:', error);
+        } catch {
+          console.error('Failed to parse WebSocket message');
         }
       };
 
-      this.ws.onclose = (event: WebSocket.CloseEvent) => {
-        this.handleClose(event.code, event.reason);
+      this.ws.onclose = () => {
+        this.handleClose();
       };
 
-      this.ws.onerror = (error: WebSocket.ErrorEvent) => {
+      this.ws.onerror = () => {
         reject(new ConnectionError('WebSocket error'));
       };
     });
@@ -182,7 +179,7 @@ export class WebSocketClient {
     this.emit(event as ChatAPIEvent);
   }
 
-  private handleClose(code: number, reason: string): void {
+  private handleClose(): void {
     this.clearTimers();
     this.ws = null;
 

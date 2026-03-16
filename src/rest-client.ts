@@ -2,7 +2,6 @@ import {
   Room,
   Message,
   User,
-  Notification,
   HealthCheck,
   CreateRoomParams,
   SendMessageParams,
@@ -34,6 +33,11 @@ export class RESTClient {
   }
 
   // Room operations
+  async getRooms(): Promise<Room[]> {
+    const result = await this.request<{ rooms: Room[] }>('/rooms', { method: 'GET' });
+    return result.rooms;
+  }
+
   async createRoom(params: CreateRoomParams): Promise<Room> {
     return this.request<Room>('/rooms', {
       method: 'POST',
@@ -53,11 +57,21 @@ export class RESTClient {
     });
   }
 
+  async getWSToken(): Promise<{ token: string; expires_in: number }> {
+    return this.request<{ token: string; expires_in: number }>('/ws/token', {
+      method: 'POST'
+    });
+  }
+
   // Message operations
   async sendMessage(roomId: string, params: SendMessageParams): Promise<{ message_id: string; seq: number; created_at: string }> {
+    const body: any = { content: params.content };
+    if (params.meta !== undefined) {
+      body.meta = typeof params.meta === 'string' ? params.meta : JSON.stringify(params.meta);
+    }
     return this.request<{ message_id: string; seq: number; created_at: string }>(`/rooms/${roomId}/messages`, {
       method: 'POST',
-      body: params
+      body
     });
   }
 
