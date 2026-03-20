@@ -37,8 +37,19 @@ export interface Notification {
 
 export interface HealthCheck {
   status: string;
+  service: string;
   uptime: string;
   db_writable: boolean;
+}
+
+export interface NotificationSubscription {
+  id: number;
+  tenant_id: string;
+  subscriber_id: string;
+  topic: string;
+  endpoint?: string;
+  metadata?: string;
+  created_at: string;
 }
 
 // Request/Response types
@@ -138,7 +149,8 @@ export interface NotificationEvent extends WSEvent {
   type: 'notification';
   notification_id: string;
   topic: string;
-  payload: any;
+  payload: string; // JSON string
+  timestamp: number;
 }
 
 export interface ServerShutdownEvent extends WSEvent {

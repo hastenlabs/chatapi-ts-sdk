@@ -3,6 +3,7 @@ import {
   Room,
   Message,
   User,
+  NotificationSubscription,
   CreateRoomParams,
   GetMessagesParams,
   SendNotificationParams
@@ -57,5 +58,21 @@ export class NotificationAPI {
 
   async send(params: SendNotificationParams): Promise<{ notification_id: string; created_at: string }> {
     return this.restClient.sendNotification(params);
+  }
+}
+
+export class SubscriptionAPI {
+  constructor(private restClient: RESTClient) {}
+
+  async subscribe(topic: string): Promise<NotificationSubscription> {
+    return this.restClient.subscribe(topic);
+  }
+
+  async unsubscribe(id: number): Promise<void> {
+    return this.restClient.unsubscribe(id);
+  }
+
+  async list(): Promise<NotificationSubscription[]> {
+    return this.restClient.listSubscriptions();
   }
 }

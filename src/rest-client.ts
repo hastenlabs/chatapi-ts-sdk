@@ -3,6 +3,7 @@ import {
   Message,
   User,
   HealthCheck,
+  NotificationSubscription,
   CreateRoomParams,
   SendMessageParams,
   GetMessagesParams,
@@ -52,9 +53,8 @@ export class RESTClient {
   }
 
   async getRoomMembers(roomId: string): Promise<User[]> {
-    return this.request<User[]>(`/rooms/${roomId}/members`, {
-      method: 'GET'
-    });
+    const result = await this.request<{ members: User[] }>(`/rooms/${roomId}/members`, { method: 'GET' });
+    return result.members;
   }
 
   async getWSToken(): Promise<{ token: string; expires_in: number }> {
@@ -83,9 +83,8 @@ export class RESTClient {
     const query = queryParams.toString();
     const url = query ? `/rooms/${roomId}/messages?${query}` : `/rooms/${roomId}/messages`;
 
-    return this.request<Message[]>(url, {
-      method: 'GET'
-    });
+    const result = await this.request<{ messages: Message[] }>(url, { method: 'GET' });
+    return result.messages;
   }
 
   // Acknowledgment
@@ -104,15 +103,27 @@ export class RESTClient {
     });
   }
 
-  // Admin endpoints
-  async getDeadLetters(tenantId: string, limit?: number): Promise<DeadLettersResponse> {
-    const queryParams = new URLSearchParams();
-    queryParams.append('tenant_id', tenantId);
-    if (limit !== undefined) queryParams.append('limit', limit.toString());
-
-    return this.request<DeadLettersResponse>(`/admin/dead-letters?${queryParams.toString()}`, {
-      method: 'GET'
+  // Notification subscriptions
+  async subscribe(topic: string): Promise<NotificationSubscription> {
+    return this.request<NotificationSubscription>('/subscriptions', {
+      method: 'POST',
+      body: { topic }
     });
+  }
+
+  async unsubscribe(id: number): Promise<void> {
+    return this.request<void>(`/subscriptions/${id}`, { method: 'DELETE' });
+  }
+
+  async listSubscriptions(): Promise<NotificationSubscription[]> {
+    const result = await this.request<{ subscriptions: NotificationSubscription[] }>('/subscriptions', { method: 'GET' });
+    return result.subscriptions;
+  }
+
+  // Admin endpoints
+  async getDeadLetters(limit?: number): Promise<DeadLettersResponse> {
+    const url = limit !== undefined ? `/admin/dead-letters?limit=${limit}` : '/admin/dead-letters';
+    return this.request<DeadLettersResponse>(url, { method: 'GET' });
   }
 
   // Core request method
