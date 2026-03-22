@@ -68,10 +68,13 @@ export class ChatAPI {
 
   // Connection management
   async connect(): Promise<void> {
-    // Browsers can't set WebSocket headers — fetch a short-lived token first
+    // Browsers can't set WebSocket headers — provide a token fetcher so
+    // both the initial connect and all reconnects get a fresh token automatically
     if (typeof window !== 'undefined') {
-      const { token } = await this.restClient.getWSToken();
-      this.wsClient.setToken(token);
+      this.wsClient.setTokenProvider(async () => {
+        const { token } = await this.restClient.getWSToken();
+        return token;
+      });
     }
     await this.wsClient.connect();
   }

@@ -158,6 +158,23 @@ export interface ServerShutdownEvent extends WSEvent {
   reconnect_after_ms: number;
 }
 
+export interface ConnectionOpenEvent {
+  type: 'connection.open';
+}
+
+export interface ConnectionLostEvent {
+  type: 'connection.lost';
+}
+
+export interface ConnectionReconnectingEvent {
+  type: 'connection.reconnecting';
+  attempt: number;
+}
+
+export interface ConnectionFailedEvent {
+  type: 'connection.failed';
+}
+
 // Client to server WebSocket messages
 export interface SendMessageData {
   room_id: string;

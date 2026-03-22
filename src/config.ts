@@ -4,7 +4,11 @@ import {
   PresenceEvent,
   TypingEvent,
   NotificationEvent,
-  ServerShutdownEvent
+  ServerShutdownEvent,
+  ConnectionOpenEvent,
+  ConnectionLostEvent,
+  ConnectionReconnectingEvent,
+  ConnectionFailedEvent,
 } from './types';
 
 // Configuration
@@ -86,7 +90,11 @@ export type ChatAPIEvent =
   | PresenceEvent
   | TypingEvent
   | NotificationEvent
-  | ServerShutdownEvent;
+  | ServerShutdownEvent
+  | ConnectionOpenEvent
+  | ConnectionLostEvent
+  | ConnectionReconnectingEvent
+  | ConnectionFailedEvent;
 
 // Event handler type
 export type EventHandler<T = ChatAPIEvent> = (event: T) => void;
