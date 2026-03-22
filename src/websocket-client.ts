@@ -10,14 +10,14 @@ export class WebSocketClient {
   private heartbeatTimer?: ReturnType<typeof setInterval>;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private eventListeners: Map<string, Set<EventHandler>> = new Map();
-  private wsToken?: string;
+  private tokenProvider?: () => Promise<string>;
 
   constructor(config: ChatAPIConfig) {
     this.config = config;
   }
 
-  setToken(token: string): void {
-    this.wsToken = token;
+  setTokenProvider(fn: () => Promise<string>): void {
+    this.tokenProvider = fn;
   }
 
   // Connection management
@@ -33,6 +33,7 @@ export class WebSocketClient {
       this.connectionState = ConnectionState.CONNECTED;
       this.reconnectAttempts = 0;
       this.startHeartbeat();
+      this.emit({ type: 'connection.open' });
     } catch (error) {
       this.connectionState = ConnectionState.FAILED;
       throw new ConnectionError(`Failed to connect: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -125,57 +126,64 @@ export class WebSocketClient {
 
       const isBrowser = typeof window !== 'undefined';
 
-      if (isBrowser) {
-        // Browsers cannot set WebSocket headers — use a pre-fetched short-lived token
-        if (!this.wsToken) {
-          return reject(new ConnectionError('No WS token — call connect() which fetches one automatically'));
+      const proceed = (token?: string) => {
+        if (isBrowser) {
+          if (!token) {
+            return reject(new ConnectionError('No WS token available'));
+          }
+          url.searchParams.set('token', token);
+        } else {
+          if (this.config.userId) {
+            url.searchParams.set('user_id', this.config.userId);
+          }
         }
-        url.searchParams.set('token', this.wsToken);
-        this.wsToken = undefined;
+
+        const wsOptions = isBrowser ? undefined : {
+          headers: { 'X-API-Key': this.config.apiKey }
+        };
+
+        this.ws = new WebSocket(url.toString(), undefined, wsOptions as any);
+
+        const timeout = setTimeout(() => {
+          if (this.ws) this.ws.close();
+          reject(new ConnectionError('Connection timeout'));
+        }, this.config.timeout || 10000);
+
+        this.ws.onopen = () => {
+          clearTimeout(timeout);
+          resolve();
+        };
+
+        this.ws.onmessage = (event: WebSocket.MessageEvent) => {
+          try {
+            const message: WSEvent = JSON.parse(event.data.toString());
+            this.handleMessage(message);
+          } catch {
+            console.error('Failed to parse WebSocket message');
+          }
+        };
+
+        this.ws.onclose = () => {
+          clearTimeout(timeout);
+          this.handleClose();
+        };
+
+        this.ws.onerror = () => {
+          reject(new ConnectionError('WebSocket error'));
+        };
+      };
+
+      if (isBrowser && this.tokenProvider) {
+        this.tokenProvider()
+          .then(token => proceed(token))
+          .catch(err => reject(new ConnectionError(`Failed to fetch WS token: ${err instanceof Error ? err.message : err}`)));
       } else {
-        // Node.js: pass auth via headers
-        if (this.config.userId) {
-          url.searchParams.set('user_id', this.config.userId);
-        }
+        proceed();
       }
-
-      const wsOptions = isBrowser ? undefined : {
-        headers: { 'X-API-Key': this.config.apiKey }
-      };
-
-      this.ws = new WebSocket(url.toString(), undefined, wsOptions as any);
-
-      const timeout = setTimeout(() => {
-        if (this.ws) this.ws.close();
-        reject(new ConnectionError('Connection timeout'));
-      }, this.config.timeout || 10000);
-
-      this.ws.onopen = () => {
-        clearTimeout(timeout);
-        resolve();
-      };
-
-      this.ws.onmessage = (event: WebSocket.MessageEvent) => {
-        try {
-          const message: WSEvent = JSON.parse(event.data.toString());
-          this.handleMessage(message);
-        } catch {
-          console.error('Failed to parse WebSocket message');
-        }
-      };
-
-      this.ws.onclose = () => {
-        this.handleClose();
-      };
-
-      this.ws.onerror = () => {
-        reject(new ConnectionError('WebSocket error'));
-      };
     });
   }
 
   private handleMessage(event: WSEvent): void {
-    // Emit the event to listeners
     this.emit(event as ChatAPIEvent);
   }
 
@@ -184,28 +192,35 @@ export class WebSocketClient {
     this.ws = null;
 
     if (this.connectionState === ConnectionState.CONNECTED) {
-      // Unexpected disconnect, try to reconnect
+      this.emit({ type: 'connection.lost' });
       this.attemptReconnect();
     }
   }
 
   private attemptReconnect(): void {
-    const maxAttempts = this.config.reconnectAttempts || 5;
+    const maxAttempts = this.config.reconnectAttempts || 10;
     if (this.reconnectAttempts >= maxAttempts) {
       this.connectionState = ConnectionState.FAILED;
+      this.emit({ type: 'connection.failed' });
       return;
     }
 
     this.connectionState = ConnectionState.RECONNECTING;
     this.reconnectAttempts++;
 
-    const delay = (this.config.reconnectInterval || 1000) * Math.pow(2, this.reconnectAttempts - 1);
+    const delay = Math.min(
+      (this.config.reconnectInterval || 1000) * Math.pow(2, this.reconnectAttempts - 1),
+      30000,
+    );
+
+    this.emit({ type: 'connection.reconnecting', attempt: this.reconnectAttempts });
 
     this.reconnectTimer = setTimeout(async () => {
       try {
         await this.connect();
-      } catch (error) {
-        // Reconnection failed, will try again
+      } catch {
+        // connect() failed — schedule another attempt
+        this.attemptReconnect();
       }
     }, delay);
   }
@@ -214,7 +229,9 @@ export class WebSocketClient {
     const interval = this.config.heartbeatInterval || 30000;
     this.heartbeatTimer = setInterval(() => {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.ws.ping();
+        // Browser WebSocket does not expose ping frames. Send an application-level
+        // ping instead — the server recognises this type and resets its read deadline.
+        this.ws.send(JSON.stringify({ type: 'ping' }));
       }
     }, interval);
   }
