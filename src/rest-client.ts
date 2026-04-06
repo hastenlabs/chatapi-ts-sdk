@@ -2,9 +2,11 @@ import {
   Room,
   Message,
   User,
+  Bot,
   HealthCheck,
   NotificationSubscription,
   CreateRoomParams,
+  CreateBotParams,
   SendMessageParams,
   GetMessagesParams,
   AckMessageParams,
@@ -57,10 +59,29 @@ export class RESTClient {
     return result.members;
   }
 
-  async getWSToken(): Promise<{ token: string; expires_in: number }> {
-    return this.request<{ token: string; expires_in: number }>('/ws/token', {
-      method: 'POST'
+  async addMember(roomId: string, userId: string): Promise<void> {
+    return this.request<void>(`/rooms/${roomId}/members`, {
+      method: 'POST',
+      body: { user_id: userId }
     });
+  }
+
+  // Bot operations
+  async createBot(params: CreateBotParams): Promise<Bot> {
+    return this.request<Bot>('/bots', { method: 'POST', body: params });
+  }
+
+  async listBots(): Promise<Bot[]> {
+    const result = await this.request<{ bots: Bot[] }>('/bots', { method: 'GET' });
+    return result.bots;
+  }
+
+  async getBot(botId: string): Promise<Bot> {
+    return this.request<Bot>(`/bots/${botId}`, { method: 'GET' });
+  }
+
+  async deleteBot(botId: string): Promise<void> {
+    return this.request<void>(`/bots/${botId}`, { method: 'DELETE' });
   }
 
   // Message operations
@@ -142,10 +163,8 @@ export class RESTClient {
       'Content-Type': 'application/json',
     };
 
-    // Add authentication headers
-    headers['X-API-Key'] = this.config.apiKey;
-    if (requiresAuth && this.config.userId) {
-      headers['X-User-Id'] = this.config.userId;
+    if (requiresAuth) {
+      headers['Authorization'] = `Bearer ${this.config.token}`;
     }
 
     const requestOptions: RequestInit = {

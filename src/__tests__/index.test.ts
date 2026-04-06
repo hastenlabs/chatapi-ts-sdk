@@ -4,21 +4,19 @@ import { AuthenticationError } from '../config';
 describe('ChatAPI SDK', () => {
   const config = {
     baseURL: 'https://api.chatapi.com',
-    apiKey: 'test-api-key',
-    userId: 'test-user'
+    token: 'test-jwt-token',
   };
 
   describe('ChatAPI Constructor', () => {
     it('should create instance with config', () => {
       const chat = new ChatAPI(config);
       expect(chat).toBeInstanceOf(ChatAPI);
-      expect(chat.getUserId()).toBe('test-user');
     });
 
-    it('should allow updating user ID', () => {
+    it('should allow updating display name', () => {
       const chat = new ChatAPI(config);
-      chat.setUserId('new-user');
-      expect(chat.getUserId()).toBe('new-user');
+      chat.setDisplayName('Alice');
+      expect(chat.getDisplayName()).toBe('Alice');
     });
   });
 
@@ -33,8 +31,6 @@ describe('ChatAPI SDK', () => {
       expect(chat.isConnected()).toBe(false);
     });
 
-    // Note: Actual connection tests would require a test server
-    // These are placeholder tests for the interface
     it('should have connect method', () => {
       expect(typeof chat.connect).toBe('function');
     });
@@ -76,12 +72,21 @@ describe('ChatAPI SDK', () => {
       expect(chat.rooms).toBeDefined();
       expect(typeof chat.rooms.create).toBe('function');
       expect(typeof chat.rooms.get).toBe('function');
+      expect(typeof chat.rooms.addMember).toBe('function');
     });
 
     it('should have messages API', () => {
       expect(chat.messages).toBeDefined();
       expect(typeof chat.messages.send).toBe('function');
       expect(typeof chat.messages.get).toBe('function');
+    });
+
+    it('should have bots API', () => {
+      expect(chat.bots).toBeDefined();
+      expect(typeof chat.bots.create).toBe('function');
+      expect(typeof chat.bots.list).toBe('function');
+      expect(typeof chat.bots.get).toBe('function');
+      expect(typeof chat.bots.delete).toBe('function');
     });
 
     it('should have notifications API', () => {

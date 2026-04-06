@@ -10,14 +10,8 @@ export class WebSocketClient {
   private heartbeatTimer?: ReturnType<typeof setInterval>;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private eventListeners: Map<string, Set<EventHandler>> = new Map();
-  private tokenProvider?: () => Promise<string>;
-
   constructor(config: ChatAPIConfig) {
     this.config = config;
-  }
-
-  setTokenProvider(fn: () => Promise<string>): void {
-    this.tokenProvider = fn;
   }
 
   // Connection management
@@ -123,63 +117,37 @@ export class WebSocketClient {
       const url = new URL(this.config.baseURL);
       url.protocol = protocol;
       url.pathname = '/ws';
+      url.searchParams.set('token', this.config.token);
 
-      const isBrowser = typeof window !== 'undefined';
+      this.ws = new WebSocket(url.toString());
 
-      const proceed = (token?: string) => {
-        if (isBrowser) {
-          if (!token) {
-            return reject(new ConnectionError('No WS token available'));
-          }
-          url.searchParams.set('token', token);
-        } else {
-          if (this.config.userId) {
-            url.searchParams.set('user_id', this.config.userId);
-          }
-        }
+      const timeout = setTimeout(() => {
+        if (this.ws) this.ws.close();
+        reject(new ConnectionError('Connection timeout'));
+      }, this.config.timeout || 10000);
 
-        const wsOptions = isBrowser ? undefined : {
-          headers: { 'X-API-Key': this.config.apiKey }
-        };
-
-        this.ws = new WebSocket(url.toString(), undefined, wsOptions as any);
-
-        const timeout = setTimeout(() => {
-          if (this.ws) this.ws.close();
-          reject(new ConnectionError('Connection timeout'));
-        }, this.config.timeout || 10000);
-
-        this.ws.onopen = () => {
-          clearTimeout(timeout);
-          resolve();
-        };
-
-        this.ws.onmessage = (event: WebSocket.MessageEvent) => {
-          try {
-            const message: WSEvent = JSON.parse(event.data.toString());
-            this.handleMessage(message);
-          } catch {
-            console.error('Failed to parse WebSocket message');
-          }
-        };
-
-        this.ws.onclose = () => {
-          clearTimeout(timeout);
-          this.handleClose();
-        };
-
-        this.ws.onerror = () => {
-          reject(new ConnectionError('WebSocket error'));
-        };
+      this.ws.onopen = () => {
+        clearTimeout(timeout);
+        resolve();
       };
 
-      if (isBrowser && this.tokenProvider) {
-        this.tokenProvider()
-          .then(token => proceed(token))
-          .catch(err => reject(new ConnectionError(`Failed to fetch WS token: ${err instanceof Error ? err.message : err}`)));
-      } else {
-        proceed();
-      }
+      this.ws.onmessage = (event: WebSocket.MessageEvent) => {
+        try {
+          const message: WSEvent = JSON.parse(event.data.toString());
+          this.handleMessage(message);
+        } catch {
+          console.error('Failed to parse WebSocket message');
+        }
+      };
+
+      this.ws.onclose = () => {
+        clearTimeout(timeout);
+        this.handleClose();
+      };
+
+      this.ws.onerror = () => {
+        reject(new ConnectionError('WebSocket error'));
+      };
     });
   }
 

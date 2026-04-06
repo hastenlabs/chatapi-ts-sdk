@@ -10,6 +10,27 @@ export interface Room {
   created_at: string;
 }
 
+export interface Bot {
+  bot_id: string;
+  name: string;
+  mode: 'llm' | 'external';
+  provider?: string;
+  model?: string;
+  system_prompt?: string;
+  created_at: string;
+}
+
+export interface CreateBotParams {
+  name: string;
+  mode: 'llm' | 'external';
+  provider?: string;
+  base_url?: string;
+  model?: string;
+  api_key?: string;
+  system_prompt?: string;
+  max_context?: number;
+}
+
 export interface Message {
   message_id: string;
   tenant_id: string;
@@ -156,6 +177,28 @@ export interface NotificationEvent extends WSEvent {
 export interface ServerShutdownEvent extends WSEvent {
   type: 'server.shutdown';
   reconnect_after_ms: number;
+}
+
+export interface MessageStreamStartEvent extends WSEvent {
+  type: 'message.stream.start';
+  room_id: string;
+  message_id: string;
+  sender_id: string;
+}
+
+export interface MessageStreamDeltaEvent extends WSEvent {
+  type: 'message.stream.delta';
+  room_id: string;
+  message_id: string;
+  delta: string;
+}
+
+export interface MessageStreamEndEvent extends WSEvent {
+  type: 'message.stream.end';
+  room_id: string;
+  message_id: string;
+  content: string;
+  seq: number;
 }
 
 export interface ConnectionOpenEvent {

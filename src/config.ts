@@ -9,13 +9,15 @@ import {
   ConnectionLostEvent,
   ConnectionReconnectingEvent,
   ConnectionFailedEvent,
+  MessageStreamStartEvent,
+  MessageStreamDeltaEvent,
+  MessageStreamEndEvent,
 } from './types';
 
 // Configuration
 export interface ChatAPIConfig {
   baseURL: string;
-  apiKey: string;
-  userId?: string;
+  token: string;
   displayName?: string;
   reconnectAttempts?: number;
   reconnectInterval?: number;
@@ -91,6 +93,9 @@ export type ChatAPIEvent =
   | TypingEvent
   | NotificationEvent
   | ServerShutdownEvent
+  | MessageStreamStartEvent
+  | MessageStreamDeltaEvent
+  | MessageStreamEndEvent
   | ConnectionOpenEvent
   | ConnectionLostEvent
   | ConnectionReconnectingEvent
