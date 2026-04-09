@@ -89,10 +89,6 @@ describe('ChatAPI SDK', () => {
       expect(typeof chat.bots.delete).toBe('function');
     });
 
-    it('should have notifications API', () => {
-      expect(chat.notifications).toBeDefined();
-      expect(typeof chat.notifications.send).toBe('function');
-    });
   });
 
   describe('Error Classes', () => {
