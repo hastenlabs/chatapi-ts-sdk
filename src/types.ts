@@ -1,10 +1,7 @@
-// Generated types from OpenAPI specification
 export interface Room {
   room_id: string;
-  tenant_id: string;
-  type: 'dm' | 'group' | 'channel';
+  type: 'dm' | 'group';
   name?: string;
-  unique_key?: string;
   metadata?: string;
   last_seq: number;
   created_at: string;
@@ -33,7 +30,6 @@ export interface CreateBotParams {
 
 export interface Message {
   message_id: string;
-  tenant_id: string;
   chatroom_id: string;
   sender_id: string;
   seq: number;
@@ -48,34 +44,14 @@ export interface User {
   joined_at?: string;
 }
 
-export interface Notification {
-  notification_id: string;
-  tenant_id: string;
-  topic: string;
-  payload: any;
-  created_at: string;
-}
-
 export interface HealthCheck {
   status: string;
-  service: string;
-  uptime: string;
   db_writable: boolean;
-}
-
-export interface NotificationSubscription {
-  id: number;
-  tenant_id: string;
-  subscriber_id: string;
-  topic: string;
-  endpoint?: string;
-  metadata?: string;
-  created_at: string;
 }
 
 // Request/Response types
 export interface CreateRoomParams {
-  type: 'dm' | 'group' | 'channel';
+  type: 'dm' | 'group';
   members: string[];
   name?: string;
   metadata?: string;
@@ -96,28 +72,11 @@ export interface AckMessageParams {
   seq: number;
 }
 
-export interface SendNotificationParams {
-  topic: string;
-  payload: any;
-  targets: {
-    user_ids?: string[];
-    room_id?: string;
-    topic_subscribers?: boolean;
-  };
-}
-
 export interface DeadLettersResponse {
   failed_messages: Array<{
     message_id: string;
     user_id: string;
     room_id: string;
-    attempts: number;
-    last_attempt_at: string;
-    error: string;
-  }>;
-  failed_notifications: Array<{
-    notification_id: string;
-    topic: string;
     attempts: number;
     last_attempt_at: string;
     error: string;
@@ -164,14 +123,6 @@ export interface TypingEvent extends WSEvent {
   room_id: string;
   user_id: string;
   action: 'start' | 'stop';
-}
-
-export interface NotificationEvent extends WSEvent {
-  type: 'notification';
-  notification_id: string;
-  topic: string;
-  payload: string; // JSON string
-  timestamp: number;
 }
 
 export interface ServerShutdownEvent extends WSEvent {

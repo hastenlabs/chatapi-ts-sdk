@@ -1,6 +1,6 @@
 import { RESTClient } from './rest-client';
 import { WebSocketClient } from './websocket-client';
-import { RoomAPI, MessageAPI, BotAPI, NotificationAPI, SubscriptionAPI } from './api';
+import { RoomAPI, MessageAPI, BotAPI } from './api';
 import { ChatAPIConfig, ChatAPIEvent, EventHandler } from './config';
 import { HealthCheck } from './types';
 
@@ -13,8 +13,6 @@ export class ChatAPI {
   public rooms: RoomAPI;
   public messages: MessageAPI;
   public bots: BotAPI;
-  public notifications: NotificationAPI;
-  public subscriptions: SubscriptionAPI;
 
   constructor(config: ChatAPIConfig) {
     this.config = { ...config };
@@ -26,8 +24,6 @@ export class ChatAPI {
     this.messages = new MessageAPI(this.restClient);
     this.messages.setDisplayName(this.config.displayName);
     this.bots = new BotAPI(this.restClient);
-    this.notifications = new NotificationAPI(this.restClient);
-    this.subscriptions = new SubscriptionAPI(this.restClient);
   }
 
   // Configuration management

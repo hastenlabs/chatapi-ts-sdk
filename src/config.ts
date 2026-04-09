@@ -3,7 +3,6 @@ import {
   AckReceivedEvent,
   PresenceEvent,
   TypingEvent,
-  NotificationEvent,
   ServerShutdownEvent,
   ConnectionOpenEvent,
   ConnectionLostEvent,
@@ -91,7 +90,6 @@ export type ChatAPIEvent =
   | AckReceivedEvent
   | PresenceEvent
   | TypingEvent
-  | NotificationEvent
   | ServerShutdownEvent
   | MessageStreamStartEvent
   | MessageStreamDeltaEvent

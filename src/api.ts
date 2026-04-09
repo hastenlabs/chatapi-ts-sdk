@@ -4,11 +4,9 @@ import {
   Bot,
   Message,
   User,
-  NotificationSubscription,
   CreateRoomParams,
   CreateBotParams,
   GetMessagesParams,
-  SendNotificationParams
 } from './types';
 
 export class RoomAPI {
@@ -75,29 +73,5 @@ export class BotAPI {
 
   async delete(botId: string): Promise<void> {
     return this.restClient.deleteBot(botId);
-  }
-}
-
-export class NotificationAPI {
-  constructor(private restClient: RESTClient) {}
-
-  async send(params: SendNotificationParams): Promise<{ notification_id: string; created_at: string }> {
-    return this.restClient.sendNotification(params);
-  }
-}
-
-export class SubscriptionAPI {
-  constructor(private restClient: RESTClient) {}
-
-  async subscribe(topic: string): Promise<NotificationSubscription> {
-    return this.restClient.subscribe(topic);
-  }
-
-  async unsubscribe(id: number): Promise<void> {
-    return this.restClient.unsubscribe(id);
-  }
-
-  async list(): Promise<NotificationSubscription[]> {
-    return this.restClient.listSubscriptions();
   }
 }

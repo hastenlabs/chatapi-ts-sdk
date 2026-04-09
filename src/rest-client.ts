@@ -4,13 +4,11 @@ import {
   User,
   Bot,
   HealthCheck,
-  NotificationSubscription,
   CreateRoomParams,
   CreateBotParams,
   SendMessageParams,
   GetMessagesParams,
   AckMessageParams,
-  SendNotificationParams,
   DeadLettersResponse
 } from './types';
 import { ChatAPIConfig, ChatAPIError, AuthenticationError, ValidationError, RateLimitError, ServerError } from './config';
@@ -114,31 +112,6 @@ export class RESTClient {
       method: 'POST',
       body: params
     });
-  }
-
-  // Notifications
-  async sendNotification(params: SendNotificationParams): Promise<{ notification_id: string; created_at: string }> {
-    return this.request<{ notification_id: string; created_at: string }>('/notify', {
-      method: 'POST',
-      body: params
-    });
-  }
-
-  // Notification subscriptions
-  async subscribe(topic: string): Promise<NotificationSubscription> {
-    return this.request<NotificationSubscription>('/subscriptions', {
-      method: 'POST',
-      body: { topic }
-    });
-  }
-
-  async unsubscribe(id: number): Promise<void> {
-    return this.request<void>(`/subscriptions/${id}`, { method: 'DELETE' });
-  }
-
-  async listSubscriptions(): Promise<NotificationSubscription[]> {
-    const result = await this.request<{ subscriptions: NotificationSubscription[] }>('/subscriptions', { method: 'GET' });
-    return result.subscriptions;
   }
 
   // Admin endpoints
