@@ -1,6 +1,6 @@
 {
   "name": "@hastenr/chatapi-sdk",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Official ChatAPI TypeScript SDK for real-time messaging",
   "publishConfig": {
     "access": "public"
