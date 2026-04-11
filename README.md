@@ -94,38 +94,28 @@ chat.acknowledgeMessage('room_123', 42);            // WebSocket
 
 ### Bots
 
-ChatAPI supports two bot modes:
-
-**Managed** — ChatAPI calls the LLM and streams the response. No agent process required.
+ChatAPI calls the LLM on the bot's behalf and streams the response back. No agent process required.
 
 ```typescript
-// Register a managed bot.
+// Register a bot.
 // llm_api_key_env names the environment variable on the ChatAPI server
 // that holds the API key — the key is never stored in the database.
 const bot = await chat.bots.create({
   name: 'Support Bot',
   llm_base_url: 'https://generativelanguage.googleapis.com/v1beta/openai/',
-  llm_api_key_env: 'GEMINI_API_KEY',   // set on the server, not passed here
+  llm_api_key_env: 'GEMINI_API_KEY',
   model: 'gemini-2.0-flash',
   system_prompt_webhook: 'https://yourapp.com/api/chatapi/system-prompt',
 });
 // { bot_id: 'bot_abc123', name: 'Support Bot', ... }
 
-// Add the bot to a room — it will respond to every message automatically
+// Add the bot to a room — it responds to every message automatically
 await chat.rooms.addMember('room_123', bot.bot_id);
-```
-
-**External** — your own agent process connects via JWT and handles all LLM logic.
-
-```typescript
-// Register an external bot (no LLM config)
-const bot = await chat.bots.create({ name: 'My Agent' });
-// Connect your agent: mint a JWT with sub = bot.bot_id, then WebSocket connect
 ```
 
 **System prompt webhook**
 
-When a managed bot receives a message, ChatAPI POSTs to your `system_prompt_webhook` before calling the LLM:
+Before every LLM call, ChatAPI POSTs to your `system_prompt_webhook`:
 
 ```typescript
 // POST https://yourapp.com/api/chatapi/system-prompt

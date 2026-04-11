@@ -10,17 +10,17 @@ export interface Room {
 export interface Bot {
   bot_id: string;
   name: string;
-  /** OpenAI-compatible base URL. Set to enable managed mode. */
-  llm_base_url?: string;
+  /** OpenAI-compatible base URL (e.g. Gemini, OpenAI, Ollama, OpenRouter). */
+  llm_base_url: string;
   /**
    * Name of the server-side environment variable that holds the LLM API key.
    * The key is never stored in the database.
    */
-  llm_api_key_env?: string;
+  llm_api_key_env: string;
   /** Model identifier passed to the LLM (e.g. "gemini-2.0-flash", "gpt-4o"). */
-  model?: string;
+  model: string;
   /**
-   * URL ChatAPI will POST to before every LLM call.
+   * Optional. URL ChatAPI POSTs to before every LLM call.
    * Receives the incoming message and room history; must return { system_prompt }.
    */
   system_prompt_webhook?: string;
@@ -29,16 +29,16 @@ export interface Bot {
 
 export interface CreateBotParams {
   name: string;
-  /** OpenAI-compatible base URL. Required for managed bots. */
-  llm_base_url?: string;
+  /** OpenAI-compatible base URL. */
+  llm_base_url: string;
   /**
    * Name of the environment variable on the ChatAPI server that holds the API key.
-   * Required when llm_base_url is set.
+   * The key is never sent to the client or stored in the database.
    */
-  llm_api_key_env?: string;
-  /** Model identifier. Required when llm_base_url is set. */
-  model?: string;
-  /** Webhook URL for system prompt injection (RAG, personalisation, etc.). */
+  llm_api_key_env: string;
+  /** Model identifier (e.g. "gemini-2.0-flash", "gpt-4o", "llama3"). */
+  model: string;
+  /** Optional webhook for system prompt injection (RAG, personalisation, etc.). */
   system_prompt_webhook?: string;
 }
 
