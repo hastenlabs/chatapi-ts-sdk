@@ -94,32 +94,19 @@ chat.acknowledgeMessage('room_123', 42);            // WebSocket
 
 ### Bots
 
-Bots are AI participants that join rooms like regular users. Two modes are supported:
-
-- **`llm`** — ChatAPI calls the LLM directly, handles context and streaming
-- **`external`** — your own process connects via JWT and handles the logic
+Bots are AI participants that join rooms like regular users. Register a bot to get a stable `bot_id`, then connect your agent process using a JWT signed with that ID.
 
 ```typescript
-// Register an LLM bot
-const bot = await chat.bots.create({
-  name: 'Support Bot',
-  mode: 'llm',
-  provider: 'openai',            // 'openai' | 'anthropic' or any OpenAI-compatible
-  model: 'gpt-4o',
-  api_key: 'sk-...',
-  system_prompt: 'You are a helpful support agent.',
-  max_context: 20,               // number of messages to include as context
-});
+// Register a bot
+const bot = await chat.bots.create({ name: 'Support Bot' });
+// { bot_id: 'bot_abc123', name: 'Support Bot', created_at: '...' }
 
-// Register an external bot (your process handles the logic)
-const bot = await chat.bots.create({
-  name: 'My Agent',
-  mode: 'external',
-});
+// Add the bot to a room
+await chat.rooms.addMember('room_123', bot.bot_id);
 
 const bots = await chat.bots.list();
-const bot  = await chat.bots.get('bot_123');
-await chat.bots.delete('bot_123');
+const bot  = await chat.bots.get('bot_abc123');
+await chat.bots.delete('bot_abc123');
 ```
 
 ### Connection Management

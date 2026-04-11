@@ -10,22 +10,11 @@ export interface Room {
 export interface Bot {
   bot_id: string;
   name: string;
-  mode: 'llm' | 'external';
-  provider?: string;
-  model?: string;
-  system_prompt?: string;
   created_at: string;
 }
 
 export interface CreateBotParams {
   name: string;
-  mode: 'llm' | 'external';
-  provider?: string;
-  base_url?: string;
-  model?: string;
-  api_key?: string;
-  system_prompt?: string;
-  max_context?: number;
 }
 
 export interface Message {
