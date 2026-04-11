@@ -11,6 +11,7 @@ import {
   MessageStreamStartEvent,
   MessageStreamDeltaEvent,
   MessageStreamEndEvent,
+  MessageStreamErrorEvent,
 } from './types';
 
 // Configuration
@@ -94,6 +95,7 @@ export type ChatAPIEvent =
   | MessageStreamStartEvent
   | MessageStreamDeltaEvent
   | MessageStreamEndEvent
+  | MessageStreamErrorEvent
   | ConnectionOpenEvent
   | ConnectionLostEvent
   | ConnectionReconnectingEvent

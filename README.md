@@ -94,16 +94,62 @@ chat.acknowledgeMessage('room_123', 42);            // WebSocket
 
 ### Bots
 
-Bots are AI participants that join rooms like regular users. Register a bot to get a stable `bot_id`, then connect your agent process using a JWT signed with that ID.
+ChatAPI supports two bot modes:
+
+**Managed** — ChatAPI calls the LLM and streams the response. No agent process required.
 
 ```typescript
-// Register a bot
-const bot = await chat.bots.create({ name: 'Support Bot' });
-// { bot_id: 'bot_abc123', name: 'Support Bot', created_at: '...' }
+// Register a managed bot.
+// llm_api_key_env names the environment variable on the ChatAPI server
+// that holds the API key — the key is never stored in the database.
+const bot = await chat.bots.create({
+  name: 'Support Bot',
+  llm_base_url: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+  llm_api_key_env: 'GEMINI_API_KEY',   // set on the server, not passed here
+  model: 'gemini-2.0-flash',
+  system_prompt_webhook: 'https://yourapp.com/api/chatapi/system-prompt',
+});
+// { bot_id: 'bot_abc123', name: 'Support Bot', ... }
 
-// Add the bot to a room
+// Add the bot to a room — it will respond to every message automatically
 await chat.rooms.addMember('room_123', bot.bot_id);
+```
 
+**External** — your own agent process connects via JWT and handles all LLM logic.
+
+```typescript
+// Register an external bot (no LLM config)
+const bot = await chat.bots.create({ name: 'My Agent' });
+// Connect your agent: mint a JWT with sub = bot.bot_id, then WebSocket connect
+```
+
+**System prompt webhook**
+
+When a managed bot receives a message, ChatAPI POSTs to your `system_prompt_webhook` before calling the LLM:
+
+```typescript
+// POST https://yourapp.com/api/chatapi/system-prompt
+// Request body:
+{
+  bot_id: 'bot_abc123',
+  room_id: 'room_123',
+  message: { message_id, sender_id, content, created_at },
+  history: [
+    { role: 'user',      content: 'Hi there' },
+    { role: 'assistant', content: 'Hello! How can I help?' },
+    // ... up to 20 most-recent messages
+  ]
+}
+
+// Your webhook response:
+{ system_prompt: 'You are a support agent. Relevant context: ...' }
+```
+
+Your webhook runs whatever logic you need — vector search, customer lookup, prompt engineering — and returns the system prompt. ChatAPI passes it to the LLM, streams the response back via `message.stream.*` events, and stores the final message.
+
+**Manage bots**
+
+```typescript
 const bots = await chat.bots.list();
 const bot  = await chat.bots.get('bot_abc123');
 await chat.bots.delete('bot_abc123');
@@ -157,8 +203,13 @@ chat.on('message.stream.delta', (event) => {
 });
 
 chat.on('message.stream.end', (event) => {
-  // event.room_id, event.message_id, event.content, event.seq
+  // event.room_id, event.message_id, event.sender_id, event.content, event.seq
   // stream complete — full content available
+});
+
+chat.on('message.stream.error', (event) => {
+  // event.room_id, event.message_id
+  // the LLM call failed — discard any partial content for this message_id
 });
 ```
 
