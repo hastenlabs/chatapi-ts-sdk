@@ -105,7 +105,6 @@ const bot = await chat.bots.create({
   llm_base_url: 'https://generativelanguage.googleapis.com/v1beta/openai/',
   llm_api_key_env: 'GEMINI_API_KEY',
   model: 'gemini-2.0-flash',
-  system_prompt_webhook: 'https://yourapp.com/api/chatapi/system-prompt',
 });
 // { bot_id: 'bot_abc123', name: 'Support Bot', ... }
 
@@ -113,14 +112,15 @@ const bot = await chat.bots.create({
 await chat.rooms.addMember('room_123', bot.bot_id);
 ```
 
-**System prompt webhook**
+**System prompt webhook (required for bots)**
 
-Before every LLM call, ChatAPI POSTs to your `system_prompt_webhook`:
+Set `WEBHOOK_URL` on the ChatAPI server. Before every LLM call, ChatAPI POSTs to it with `type: "bot.context"`:
 
 ```typescript
-// POST https://yourapp.com/api/chatapi/system-prompt
+// POST https://yourapp.com/api/chatapi/webhook
 // Request body:
 {
+  type: 'bot.context',
   bot_id: 'bot_abc123',
   room_id: 'room_123',
   message: { message_id, sender_id, content, created_at },
@@ -135,7 +135,7 @@ Before every LLM call, ChatAPI POSTs to your `system_prompt_webhook`:
 { system_prompt: 'You are a support agent. Relevant context: ...' }
 ```
 
-Your webhook runs whatever logic you need — vector search, customer lookup, prompt engineering — and returns the system prompt. ChatAPI passes it to the LLM, streams the response back via `message.stream.*` events, and stores the final message.
+Your webhook runs whatever logic you need — vector search, customer lookup, prompt engineering — and returns the system prompt. The same `WEBHOOK_URL` also receives `type: "message.offline"` events for push notifications. ChatAPI passes the system prompt to the LLM, streams the response back via `message.stream.*` events, and stores the final message.
 
 **Manage bots**
 

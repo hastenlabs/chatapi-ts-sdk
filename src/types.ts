@@ -19,11 +19,6 @@ export interface Bot {
   llm_api_key_env: string;
   /** Model identifier passed to the LLM (e.g. "gemini-2.0-flash", "gpt-4o"). */
   model: string;
-  /**
-   * Optional. URL ChatAPI POSTs to before every LLM call.
-   * Receives the incoming message and room history; must return { system_prompt }.
-   */
-  system_prompt_webhook?: string;
   created_at: string;
 }
 
@@ -38,8 +33,6 @@ export interface CreateBotParams {
   llm_api_key_env: string;
   /** Model identifier (e.g. "gemini-2.0-flash", "gpt-4o", "llama3"). */
   model: string;
-  /** Optional webhook for system prompt injection (RAG, personalisation, etc.). */
-  system_prompt_webhook?: string;
 }
 
 export interface Message {
